@@ -1,15 +1,15 @@
-import hero from '@/assets/hero.jpg.asset.json';
-import madagascar from '@/assets/baobabs.jpg.asset.json';
-import inde from '@/assets/inde.jpg.asset.json';
-import thailande from '@/assets/thailande.jpg.asset.json';
-import maurice from '@/assets/maurice.jpg.asset.json';
-import seychelles from '@/assets/seychelles.jpg.asset.json';
-import reunion from '@/assets/reunion.jpg.asset.json';
-import safari from '@/assets/safari.jpg.asset.json';
-import boat from '@/assets/boat.jpg.asset.json';
-import dubai from '@/assets/dubai.jpg.asset.json';
-import paris from '@/assets/paris.jpg.asset.json';
-export const images = {hero:hero.url,madagascar:madagascar.url,maurice:maurice.url,seychelles:seychelles.url,reunion:reunion.url,safari:safari.url,boat:boat.url,dubai:dubai.url,paris:paris.url,inde:inde.url,thailande:thailande.url};
+import hero from '@/assets/Parc-national-isalo.jpeg';
+import madagascar from '@/assets/avenue-baobab2.jpg';
+import inde from '@/assets/Fianarantsoa-imp.jpg';
+import thailande from '@/assets/Ambositra-imp.png';
+import maurice from '@/assets/Manakara-imp.jpg';
+import seychelles from '@/assets/Tulear.jpeg';
+import reunion from '@/assets/Ranomafana.jpeg';
+import safari from '@/assets/Pachypodium-in-isalo.jpeg';
+import boat from '@/assets/Tsiribihina.jpeg';
+import dubai from '@/assets/Antananarivo-imp.jpg';
+import paris from '@/assets/Antsirabe-imp.png';
+export const images = {hero,madagascar,maurice,seychelles,reunion,safari,boat,dubai,paris,inde,thailande};
 export interface Destination {id:string;name:string;description:string;image:string;region:string;count:number;}
 export interface Travel {id:string;name:string;destination:string;destinationId:string;image:string;type:'Voyage organisé'|'Circuit'|'Excursion'|'Séjour';days:number;nights:number;price:number;rating:number;reviews:number;date:string;style:string;description:string;}
 export interface Review {name:string;destination:string;rating:number;comment:string;date:string;}
