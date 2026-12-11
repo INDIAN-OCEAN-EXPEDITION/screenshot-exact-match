@@ -1,63 +1,80 @@
-import hero from '@/assets/Parc-national-isalo.jpeg';
-import madagascar from '@/assets/avenue-baobab2.jpg';
-import inde from '@/assets/Fianarantsoa-imp.jpg';
-import thailande from '@/assets/Ambositra-imp.png';
-import maurice from '@/assets/Manakara-imp.jpg';
-import seychelles from '@/assets/Tulear.jpeg';
-import reunion from '@/assets/Ranomafana.jpeg';
-import safari from '@/assets/Pachypodium-in-isalo.jpeg';
-import boat from '@/assets/Tsiribihina.jpeg';
-import dubai from '@/assets/Antananarivo-imp.jpg';
-import paris from '@/assets/Antsirabe-imp.png';
-export const images = {hero,madagascar,maurice,seychelles,reunion,safari,boat,dubai,paris,inde,thailande};
-export interface Destination {id:string;name:string;description:string;image:string;region:string;count:number;}
+// Every folder of src/assets is a destination and its photos are loaded automatically.
+// A sub-folder inside a destination folder is a site of that destination (e.g. Diégo-Suarez/Mer D'émeraude).
+const assetFiles = import.meta.glob('../assets/**/*.{jpg,jpeg,png,webp,JPG,JPEG,PNG,WEBP}', {eager:true, import:'default'}) as Record<string,string>;
+const segments=(path:string)=>path.slice(path.indexOf('/assets/')+'/assets/'.length).split('/').map(s=>s.normalize('NFC'));
+const fileName=(path:string)=>path.split('/').pop()??'';
+const byNaturalName=(a:string,b:string)=>fileName(a).localeCompare(fileName(b),'fr',{numeric:true});
+/** Photos of an asset folder (`Destination` or `Destination/Site`), sub-folders included, the file containing `cover` first. */
+export const folderImages=(folder:string,cover?:string):string[]=>{const wanted=folder.normalize('NFC').split('/');const paths=Object.keys(assetFiles).filter(p=>{const parts=segments(p);return parts.length>wanted.length&&wanted.every((w,i)=>parts[i]===w);}).sort(byNaturalName);if(cover)paths.sort((a,b)=>Number(fileName(b).includes(cover))-Number(fileName(a).includes(cover)));return paths.map(p=>assetFiles[p]).filter((src):src is string=>Boolean(src));};
+const first=(folder:string,cover?:string)=>folderImages(folder,cover)[0]??'';
+
+const DIEGO='Diégo-Suarez';
+export const images = {
+ hero:first('Isalo','Parc-national'),
+ baobabs:first('Morondava','avenue-baobab'),
+ boat:first('Tsiribihina'),
+ emeraude:first(`${DIEGO}/Mer D'émeraude`),
+ tsingy:first(`${DIEGO}/Les tsingy de l'Ankarana`),
+ tulear:first('Tulear'),
+ ranomafana:first('Fianarantsoa','Ranomafana'),
+ antananarivo:first('Antananarivo'),
+};
+
+export type Region='Hautes Terres'|'Sud'|'Ouest'|'Côte Est'|'Nord';
+export const regions:Region[]=['Hautes Terres','Sud','Ouest','Côte Est','Nord'];
+export interface Site {name:string;folder:string;description:string;images:string[];}
+export interface Destination {id:string;name:string;folder:string;description:string;longDescription:string;image:string;gallery:string[];sites:Site[];region:Region;lat:number;lon:number;count:number;}
 export interface Travel {id:string;name:string;destination:string;destinationId:string;image:string;type:'Voyage organisé'|'Circuit'|'Excursion'|'Séjour';days:number;nights:number;price:number;rating:number;reviews:number;date:string;style:string;description:string;}
 export interface Review {name:string;destination:string;rating:number;comment:string;date:string;}
 export interface Article {id:string;title:string;image:string;category:string;date:string;excerpt:string;paragraphs:string[];}
-export const destinations:Destination[] = [
- {id:'madagascar',name:'Madagascar',description:'Une île, mille aventures',image:images.madagascar,region:'Océan Indien',count:6},
- {id:'ile-maurice',name:'Île Maurice',description:'Le paradis, tout simplement',image:images.maurice,region:'Océan Indien',count:3},
- {id:'seychelles',name:'Seychelles',description:'Des îles hors du temps',image:images.seychelles,region:'Océan Indien',count:3},
- {id:'reunion',name:'La Réunion',description:'Intense par nature',image:images.reunion,region:'Océan Indien',count:2},
- {id:'zanzibar',name:'Zanzibar',description:'Entre épices et eaux turquoise',image:images.hero,region:'Afrique',count:2},
- {id:'kenya',name:'Kenya',description:'Au cœur de la vie sauvage',image:images.safari,region:'Afrique',count:2},
- {id:'tanzanie',name:'Tanzanie',description:'L’Afrique en grand',image:images.safari,region:'Afrique',count:2},
- {id:'afrique-du-sud',name:'Afrique du Sud',description:'Des horizons sans limites',image:images.safari,region:'Afrique',count:1},
- {id:'dubai',name:'Dubaï',description:'L’extraordinaire à chaque instant',image:images.dubai,region:'Moyen-Orient',count:1},
- {id:'france',name:'France',description:'L’art de vivre et de découvrir',image:images.paris,region:'Europe',count:1},
- {id:'inde',name:'Inde',description:'Un voyage qui éveille les sens',image:images.inde,region:'Asie',count:1},
- {id:'thailande',name:'Thaïlande',description:'Le sourire, les îles et l’évasion',image:images.thailande,region:'Asie',count:1},
+
+type DestinationSeed=Omit<Destination,'image'|'gallery'|'count'|'sites'>&{cover?:string;sites?:Omit<Site,'images'>[]};
+const destinationSeeds:DestinationSeed[] = [
+ {id:'morondava',name:'Morondava',folder:'Morondava',cover:'avenue-baobab',region:'Ouest',lat:-20.28,lon:44.28,description:'L’allée des Baobabs au coucher du soleil',longDescription:'Sur la côte ouest, Morondava est la porte d’entrée de l’allée des Baobabs, des villages de pêcheurs et des longues plages du canal du Mozambique.'},
+ {id:'isalo',name:'Isalo',folder:'Isalo',cover:'Parc-national',region:'Sud',lat:-22.55,lon:45.37,description:'Canyons, piscines naturelles et grès sculptés',longDescription:'Le parc national de l’Isalo dévoile des massifs ruiniformes, des canyons verdoyants, des piscines naturelles et ses célèbres pachypodiums.'},
+ {id:'diego-suarez',name:'Diégo-Suarez',folder:DIEGO,cover:'10.',region:'Nord',lat:-12.28,lon:49.29,description:'Tsingy, lagon turquoise et baie mythique',longDescription:'Antsiranana, que l’on appelle Diego-Suarez, s’ouvre sur l’une des plus belles baies du monde. Autour de la ville : la Mer d’Émeraude, la Montagne des Français et les tsingy de l’Ankarana.',sites:[
+  {name:'Diégo Ville',folder:'Diégo Ville',description:'Une baie mythique, l’architecture coloniale et une ambiance cosmopolite.'},
+  {name:'La Mer d’Émeraude',folder:'Mer D\'émeraude',description:'Un lagon aux eaux transparentes et des îlots de sable blanc, à rejoindre en boutre depuis Ramena.'},
+  {name:'La Montagne des Français',folder:'La montagne des Français Anosiravo',description:'Le massif d’Anosiravo : forêt sèche, baobabs, grottes et panorama sur la baie.'},
+  {name:'Les Tsingy de l’Ankarana',folder:'Les tsingy de l\'Ankarana',description:'Une forêt de pierre aux aiguilles calcaires, des grottes et de nombreux lémuriens.'},
+ ]},
+ {id:'antananarivo',name:'Antananarivo',folder:'Antananarivo',region:'Hautes Terres',lat:-18.91,lon:47.52,description:'La capitale aux mille collines',longDescription:'Tana dévoile ses quartiers perchés, le Rova, ses marchés animés et ses rizières aux portes de la ville : le point de départ idéal de votre voyage.'},
+ {id:'antsirabe',name:'Antsirabe',folder:'Antsirabe',region:'Hautes Terres',lat:-19.87,lon:47.03,description:'La ville d’eaux et des pousse-pousse',longDescription:'Antsirabe séduit par ses avenues coloniales, ses pousse-pousse colorés, ses ateliers d’artisans et ses lacs volcaniques alentour.'},
+ {id:'ambositra',name:'Ambositra',folder:'Ambositra',region:'Hautes Terres',lat:-20.53,lon:47.24,description:'La capitale de l’art zafimaniry',longDescription:'Au cœur du pays betsileo, Ambositra est réputée pour la marqueterie et la sculpture sur bois zafimaniry, un savoir-faire inscrit au patrimoine de l’UNESCO.'},
+ {id:'fianarantsoa',name:'Fianarantsoa',folder:'Fianarantsoa',region:'Hautes Terres',lat:-21.45,lon:47.09,description:'Vieille ville, vignobles et forêt de Ranomafana',longDescription:'Fianarantsoa marie sa haute ville historique, ses vignobles et ses rizières en terrasses, à deux pas de la forêt tropicale du parc de Ranomafana.'},
+ {id:'manakara',name:'Manakara',folder:'Manakara',region:'Côte Est',lat:-22.15,lon:48.01,description:'Le canal des Pangalanes et l’océan Indien',longDescription:'Terminus du train Fianarantsoa–Côte Est, Manakara s’étire entre le canal des Pangalanes, les pirogues et les plages bordées de cocotiers.'},
+ {id:'tsiribihina',name:'Tsiribihina',folder:'Tsiribihina',region:'Ouest',lat:-19.7,lon:44.5,description:'La descente du fleuve en pirogue',longDescription:'Plusieurs jours de navigation sur la Tsiribihina, entre gorges, villages sakalava, bivouacs sur les bancs de sable et nuits étoilées.'},
+ {id:'tulear',name:'Tuléar',folder:'Tulear',region:'Sud',lat:-23.35,lon:43.67,description:'Plages, récifs et soleil du Sud-Ouest',longDescription:'Toliara ouvre la route d’Ifaty, d’Anakao et de leurs récifs coralliens, entre forêts d’épineux et villages de pêcheurs vezo.'},
 ];
-const makeTravel = (id:string,name:string,destinationId:string,type:Travel['type'],days:number,price:number,image:string,style='Découverte'):Travel => {const destination=destinations.find(d=>d.id===destinationId);return {id,name,destinationId,destination:destination?.name??destinationId,type,days,nights:Math.max(0,days-1),price,image,rating:4.8,reviews:24,date:'2027-04-15',style,description:`Découvrez ${destination?.name??destinationId} à travers un itinéraire soigneusement conçu. Entre rencontres locales, paysages remarquables et moments de détente, profitez d’un voyage accompagné qui laisse toute sa place à l’émerveillement.`};};
+
+const makeTravel = (id:string,name:string,destinationId:string,type:Travel['type'],days:number,price:number,style='Découverte',image?:string):Travel => {const seed=destinationSeeds.find(d=>d.id===destinationId);const destinationName=seed?.name??destinationId;return {id,name,destinationId,destination:destinationName,type,days,nights:Math.max(0,days-1),price,image:image||(seed?first(seed.folder,seed.cover):''),rating:4.8,reviews:24,date:'2027-04-15',style,description:`Découvrez ${destinationName} à travers un itinéraire soigneusement conçu. Entre rencontres locales, paysages remarquables et moments de détente, profitez d’un voyage accompagné qui laisse toute sa place à l’émerveillement.`};};
 export const travels:Travel[] = [
- makeTravel('decouverte-madagascar','Découverte de Madagascar','madagascar','Voyage organisé',8,1490,images.madagascar),
- makeTravel('evasion-ile-maurice','Évasion à l’Île Maurice','ile-maurice','Séjour',7,1890,images.maurice,'Détente'),
- makeTravel('seychelles-paradis','Les Seychelles, un autre monde','seychelles','Voyage organisé',9,2490,images.seychelles,'Détente'),
- makeTravel('grand-tour-madagascar','Grand Tour de Madagascar','madagascar','Circuit',14,2290,images.madagascar,'Aventure'),
- makeTravel('madagascar-authentique','Madagascar authentique','madagascar','Circuit',10,1690,images.madagascar),
- makeTravel('aventure-sud','Aventure dans le Sud','madagascar','Circuit',9,1590,images.madagascar,'Aventure'),
- makeTravel('safari-kenya-tanzanie','Safari Kenya & Tanzanie','kenya','Circuit',12,3290,images.safari,'Safari'),
- makeTravel('reunion-intense','La Réunion intense','reunion','Circuit',8,1790,images.reunion,'Randonnée'),
- makeTravel('nosy-be','Les îles secrètes de Nosy Be','madagascar','Excursion',1,85,images.boat,'Bateau'),
- makeTravel('plongee-maurice','Plongée dans le lagon mauricien','ile-maurice','Excursion',1,95,images.boat,'Plongée'),
- makeTravel('randonnee-reunion','Au sommet du Piton de la Fournaise','reunion','Excursion',1,75,images.reunion,'Randonnée'),
- makeTravel('croisiere-seychelles','Croisière aux îles des Seychelles','seychelles','Excursion',1,125,images.seychelles,'Bateau'),
- makeTravel('zanzibar-epices','Zanzibar, l’île aux épices','zanzibar','Séjour',7,1590,images.hero,'Détente'),
- makeTravel('tanzanie-sauvage','Tanzanie sauvage','tanzanie','Voyage organisé',10,2890,images.safari,'Safari'),
- makeTravel('cap-afrique','Cap sur l’Afrique du Sud','afrique-du-sud','Voyage organisé',9,2390,images.safari),
- makeTravel('dubai-escapade','Escapade à Dubaï','dubai','Séjour',5,1190,images.dubai),
- makeTravel('paris-decouverte','Paris, culture et art de vivre','france','Séjour',6,1290,images.paris),
- makeTravel('inde-essentielle','L’Inde essentielle','inde','Circuit',11,1990,images.inde),
- makeTravel('thailande-iles','Les îles de Thaïlande','thailande','Séjour',10,1790,images.thailande),
+ makeTravel('decouverte-madagascar','Découverte de Madagascar','antananarivo','Voyage organisé',8,1490),
+ makeTravel('baobabs-morondava','Morondava et l’allée des Baobabs','morondava','Séjour',5,890,'Détente'),
+ makeTravel('nord-emeraude','Le Nord, de Diego à la Mer d’Émeraude','diego-suarez','Voyage organisé',9,1790,'Détente'),
+ makeTravel('grand-tour-madagascar','Grand Tour de Madagascar','fianarantsoa','Circuit',14,2290,'Aventure'),
+ makeTravel('rn7-hautes-terres','La RN7 et les Hautes Terres','antsirabe','Circuit',10,1690),
+ makeTravel('aventure-sud','Aventure dans le Sud, de l’Isalo à Tuléar','isalo','Circuit',9,1590,'Aventure'),
+ makeTravel('descente-tsiribihina','Descente de la Tsiribihina','tsiribihina','Circuit',6,1190,'Aventure'),
+ makeTravel('tsingy-ankarana','Les Tsingy de l’Ankarana','diego-suarez','Excursion',1,85,'Randonnée',images.tsingy),
+ makeTravel('lagon-emeraude','Journée en boutre sur la Mer d’Émeraude','diego-suarez','Excursion',1,95,'Bateau',images.emeraude),
+ makeTravel('montagne-francais','Randonnée à la Montagne des Français','diego-suarez','Excursion',1,55,'Randonnée',first(`${DIEGO}/La montagne des Français Anosiravo`)),
+ makeTravel('artisans-ambositra','Les artisans zafimaniry d’Ambositra','ambositra','Excursion',1,45,'Culture'),
+ makeTravel('pangalanes-manakara','Pirogue sur le canal des Pangalanes','manakara','Excursion',1,50,'Bateau'),
+ makeTravel('ranomafana-lemuriens','Ranomafana, sur la piste des lémuriens','fianarantsoa','Excursion',1,65,'Randonnée',images.ranomafana),
+ makeTravel('tana-escapade','Escapade à Antananarivo','antananarivo','Séjour',4,690),
+ makeTravel('plages-tulear','Plages et récifs de Tuléar','tulear','Séjour',7,1290,'Détente'),
 ];
+export const destinations:Destination[] = destinationSeeds.map(({cover,sites=[],...d})=>{const gallery=folderImages(d.folder,cover);return {...d,image:gallery[0]??'',gallery,sites:sites.map(s=>({...s,images:folderImages(`${d.folder}/${s.folder}`)})),count:travels.filter(t=>t.destinationId===d.id).length};});
+
 export const reviews:Review[]=[
- {name:'Sophie L.',destination:'Madagascar',rating:5,comment:'Un voyage magnifique, des paysages à couper le souffle et une équipe aux petits soins. Nous sommes rentrés avec des souvenirs inoubliables !',date:'Octobre 2026'},
- {name:'Thomas & Julie',destination:'Île Maurice',rating:5,comment:'Tout était parfaitement organisé, du premier échange au retour. Une vraie parenthèse au paradis. Nous repartirons les yeux fermés.',date:'Septembre 2026'},
- {name:'Marc D.',destination:'Seychelles',rating:5,comment:'Un itinéraire sur mesure qui correspondait exactement à nos envies. De belles rencontres et des endroits que nous n’aurions jamais trouvés seuls.',date:'Août 2026'},
+ {name:'Sophie L.',destination:'Morondava',rating:5,comment:'Un voyage magnifique, des paysages à couper le souffle et une équipe aux petits soins. Nous sommes rentrés avec des souvenirs inoubliables !',date:'Octobre 2026'},
+ {name:'Thomas & Julie',destination:'La Mer d’Émeraude',rating:5,comment:'Tout était parfaitement organisé, du premier échange au retour. Une vraie parenthèse au paradis. Nous repartirons les yeux fermés.',date:'Septembre 2026'},
+ {name:'Marc D.',destination:'Isalo',rating:5,comment:'Un itinéraire sur mesure qui correspondait exactement à nos envies. De belles rencontres et des endroits que nous n’aurions jamais trouvés seuls.',date:'Août 2026'},
 ];
 export const articles:Article[]=[
- {id:'incontournables-madagascar',title:'Madagascar : 10 merveilles à découvrir',image:images.madagascar,category:'Carnet de voyage',date:'18 novembre 2026',excerpt:'Des baobabs majestueux aux plages de Nosy Be, laissez-vous surprendre par la Grande Île.',paragraphs:['Madagascar est une destination qui ne ressemble à aucune autre. La diversité de ses paysages, sa faune unique et l’accueil chaleureux de ses habitants invitent à prendre le temps.','Commencez par l’allée des Baobabs au coucher du soleil. Poursuivez vers les formations rocheuses des Tsingy, puis les sentiers de l’Isalo. Les parcs de Ranomafana et d’Andasibe permettent de découvrir les lémuriens dans leur habitat naturel.','Au nord, Nosy Be et ses îles voisines offrent des plages lumineuses et des fonds marins remarquables. Dans les Hautes Terres, découvrez les marchés, les villages et les savoir-faire locaux.','Prévoyez un itinéraire réaliste : les trajets peuvent être longs. Un guide local et une organisation adaptée vous permettront de profiter pleinement de chaque étape.']},
- {id:'quand-partir-maurice',title:'Quand partir à l’Île Maurice ?',image:images.maurice,category:'Conseils & inspirations',date:'12 novembre 2026',excerpt:'Soleil, lagons et douceur de vivre : choisissez le meilleur moment pour votre escapade.',paragraphs:['L’île Maurice se découvre toute l’année, avec deux grandes saisons. L’été austral, de novembre à avril, est chaud et humide ; l’hiver austral, de mai à octobre, est plus frais et sec.','Pour profiter des plages et des excursions avec des températures agréables, avril, mai, septembre et octobre sont souvent de très bons choix.','La côte ouest est généralement plus abritée du vent. La côte est offre des lagons splendides, mais peut être plus venteuse pendant l’hiver austral.','Vérifiez toujours les prévisions avant votre départ et adaptez vos activités aux conditions du jour.']},
- {id:'plages-ocean-indien',title:'Les plus belles plages de l’océan Indien',image:images.seychelles,category:'Évasion',date:'5 novembre 2026',excerpt:'Notre sélection de petits coins de paradis, entre sable blanc et eaux cristallines.',paragraphs:['Des Seychelles à Madagascar, l’océan Indien dévoile des plages aux personnalités bien différentes. Chacune promet une autre façon de ralentir.','Aux Seychelles, les rochers de granit dessinent des paysages singuliers. À Maurice, les lagons protégés sont propices à la baignade. À Madagascar, les îlots autour de Nosy Be invitent à l’exploration.','Préservez ces lieux fragiles : ne laissez aucun déchet, respectez les coraux et préférez les opérateurs qui prennent soin de leur environnement.']},
+ {id:'incontournables-madagascar',title:'Madagascar : 10 merveilles à découvrir',image:images.baobabs,category:'Carnet de voyage',date:'18 novembre 2026',excerpt:'Des baobabs majestueux aux tsingy de l’Ankarana, laissez-vous surprendre par la Grande Île.',paragraphs:['Madagascar est une destination qui ne ressemble à aucune autre. La diversité de ses paysages, sa faune unique et l’accueil chaleureux de ses habitants invitent à prendre le temps.','Commencez par l’allée des Baobabs de Morondava au coucher du soleil. Poursuivez vers les tsingy de l’Ankarana, puis les sentiers de l’Isalo. Le parc de Ranomafana, près de Fianarantsoa, permet de découvrir les lémuriens dans leur habitat naturel.','Au nord, la Mer d’Émeraude et la baie de Diego offrent des lagons lumineux et des fonds marins remarquables. Dans les Hautes Terres, d’Antananarivo à Ambositra, découvrez les marchés, les villages et les savoir-faire locaux.','Prévoyez un itinéraire réaliste : les trajets peuvent être longs. Un guide local et une organisation adaptée vous permettront de profiter pleinement de chaque étape.']},
+ {id:'quand-partir-madagascar',title:'Quand partir à Madagascar ?',image:images.tsingy,category:'Conseils & inspirations',date:'12 novembre 2026',excerpt:'Saison sèche, saison des pluies : choisissez le meilleur moment pour votre voyage.',paragraphs:['Madagascar se découvre surtout pendant la saison sèche, d’avril à novembre. La saison des pluies, de décembre à mars, rend certaines pistes difficiles, notamment à l’ouest et au nord.','D’avril à juin, les paysages sont encore verts et les températures agréables. De septembre à novembre, la chaleur revient et c’est la saison idéale pour les lémuriens et les baleines à bosse.','Les Hautes Terres sont plus fraîches, surtout en juillet et août : prévoyez une petite laine pour Antananarivo, Antsirabe ou Fianarantsoa.','Vérifiez toujours les conditions locales avant votre départ et adaptez votre itinéraire à la saison.']},
+ {id:'plages-madagascar',title:'Les plus belles plages de Madagascar',image:images.emeraude,category:'Évasion',date:'5 novembre 2026',excerpt:'Notre sélection de petits coins de paradis, entre sable blanc et eaux cristallines.',paragraphs:['De la Mer d’Émeraude aux plages de Tuléar, Madagascar dévoile des rivages aux personnalités bien différentes. Chacun promet une autre façon de ralentir.','Au nord, le lagon de la Mer d’Émeraude et la baie de Diego invitent à la navigation. Au sud-ouest, Ifaty et Anakao sont réputés pour leurs récifs. À l’est, Manakara s’étire le long des Pangalanes.','Préservez ces lieux fragiles : ne laissez aucun déchet, respectez les coraux et préférez les opérateurs qui prennent soin de leur environnement.']},
 ];
 export const formatPrice=(price:number)=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(price);
